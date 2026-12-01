@@ -50,9 +50,10 @@ header{padding-inline:max(18px,calc((100% - 1100px)/2 + 18px))}
 nav{left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:720px;border-radius:18px 18px 0 0}
 }
 @media(min-width:1100px){#v{grid-template-columns:1fr 1fr 1fr}.g{grid-template-columns:repeat(5,1fr)}}
+.k b{font-size:24px;display:block;margin-top:4px}.g .card.k:nth-child(2) b{color:var(--ok)}nav button span{font-size:22px;display:block}
 </style></head><body>
 <header><small id="dt"></small><h1 id="nm"></h1></header>
-<div class="w"><div id="v"></div></div><div id="t"></div>
+<div class="w"><div id="bk"></div><div id="v"></div></div><div id="t"></div>
 <nav><button data-t="sum" onclick="go('sum')"><span>📊</span>ملخص</button><button data-t="prod" onclick="go('prod')"><span>📦</span>منتجات</button><button data-t="sell" onclick="go('sell')"><span>🛒</span>بيع</button><button data-t="buy" onclick="go('buy')"><span>🚚</span>شراء</button><button data-t="low" onclick="go('low')"><span>⚠️</span>نواقص<b id="lb"></b></button><button data-t="debt" onclick="go('debt')"><span>👥</span>ديون</button></nav>
 <script>
 const $=s=>document.querySelector(s);
@@ -72,7 +73,7 @@ const st=p=>{const s=stock(p);return s<=0?['خلص','er']:s<=n(p.min)?['اطلب
 function toast(m){const t=$('#t');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800)}
 function save(){try{localStorage.setItem('shop',JSON.stringify(S))}catch(e){}reconcile()}
 function go(t){tab=t;edit=null;cur=null;render()}
-function render(){$('#nm').textContent='🧴 '+(S.name||'إدارة محل المنظفات');$('#dt').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});$('#lb').textContent=S.products.filter(p=>st(p)[1]!='ok').length||'';$('#v').innerHTML=tabs[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
+function render(){$('#nm').textContent='🧴 '+(S.name||'إدارة محل المنظفات');$('#dt').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});$('#lb').textContent=S.products.filter(p=>st(p)[1]!='ok').length||'';$('#v').innerHTML=tabs[tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));bkBar()}
 const del=l=>{const[,f,i]=l.match(/^(\w+)\((\d+)\)$/);return `<button class="x" onclick="arm(this,${f},${i})">حذف</button>`};
 const popts=()=>'<option value="">اختار المنتج</option>'+S.products.map(p=>`<option value="${p.id}">${esc(p.name)} (متاح ${fm(stock(p))})</option>`).join('');
 const empty=t=>`<p class="m">${t}</p>`;
@@ -102,7 +103,7 @@ function repCards(){const dl=S.sales.filter(x=>x.d==rd),ml=S.sales.filter(x=>x.d
  <div class="card"><b>🗓️ تقرير شهري</b><input type="month" value="${rm}" onchange="rm=this.value||today().slice(0,7);render()">${s2(ml)}<small>المبيعات · الربح</small>
  <b style="display:block;margin-top:10px">الربح حسب الفئة</b>${cr||empty('مفيش مبيعات')}<b style="display:block;margin-top:10px">أيام الشهر</b>${dr||empty('مفيش مبيعات')}</div>`}
 const tabs={
-sum(){return tabs.sum0()+more()},
+sum(){return tabs.sum0()+expCard()+more()},
 sum0(){const sal=sum(S.sales,x=>n(x.q)*n(x.price)),pr=sum(S.sales,x=>n(x.q)*(n(x.price)-n(x.cost))),bu=sum(S.buys,x=>n(x.q)*n(x.cost)),sv=sum(S.products,p=>Math.max(0,stock(p))*n(p.buy)),dt=sum(S.custs,c=>Math.max(0,owed(c)));
  const low=S.products.filter(p=>st(p)[1]!='ok');
  return `<div class="g">${[['المبيعات (ج.م)',sal],['الربح (ج.م)',pr],['المشتريات (ج.م)',bu],['قيمة المخزون (ج.م)',sv]].map(([l,v])=>`<div class="card k"><small>${l}</small><b>${fm(v)}</b></div>`).join('')}</div>
@@ -113,25 +114,25 @@ prod(){if(edit!==null)return pform();
  const ch=[['','الكل 🗂️'],...cats().map(c=>[c,ico(c)+' '+c])];
  return `<button class="p" onclick="edit='new';render()">+ منتج جديد</button><input placeholder="🔍 بحث بالاسم" oninput="flt(this.value)" style="margin-bottom:8px">
  <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px">${ch.map(([c,l],i)=>`<button class="${pcat==c?'p':''}" style="width:auto;white-space:nowrap;margin:0" onclick="setPc(${i-1})">${esc(l)}</button>`).join('')}</div>
- ${S.products.filter(p=>!pcat||p.cat==pcat).map(p=>`<div class="card r pr" data-n="${esc(p.name)}" onclick="edit=${p.id};render()">${thumb(p)}<span style="flex:1">${esc(p.name)}<br><small>${esc(p.cat)} · شراء ${fm(p.buy)} · بيع ${fm(p.sell)}</small></span><span style="text-align:left"><b>${fm(stock(p))}</b><br><small class="${st(p)[1]}">${st(p)[0]}</small></span></div>`).join('')||empty('لسه مفيش منتجات هنا.')}`},
+ ${S.products.filter(p=>!pcat||p.cat==pcat).map(p=>`<div class="card r pr" style="border-right:5px solid var(--${st(p)[1]})" data-n="${esc(p.name)}" onclick="edit=${p.id};render()">${thumb(p)}<span style="flex:1">${esc(p.name)}<br><small>${esc(p.cat)} · شراء ${fm(p.buy)} · بيع ${fm(p.sell)}</small></span><span style="text-align:left"><b>${fm(stock(p))}</b><br><small class="${st(p)[1]}">${st(p)[0]}</small></span></div>`).join('')||empty('لسه مفيش منتجات هنا.')}`},
 sell(){return `<div class="card"><b>عملية بيع</b>${pin('s')}
  <div class="row"><input id="s_q" type="number" inputmode="decimal" placeholder="الكمية" value="1"><input id="s_pr" type="number" inputmode="decimal" placeholder="سعر البيع"></div>
  <div class="row"><button class="${spay=='cash'?'p':''}" onclick="setPay('cash')">💵 نقدي</button><button class="${spay=='debt'?'p':''}" onclick="setPay('debt')">📒 دين</button></div>
  ${spay=='debt'?`<input id="s_c" list="s_cl" placeholder="اسم العميل (اختار من القايمة أو اكتب اسم جديد)" autocomplete="off" oninput="cInfo()"><datalist id="s_cl">${S.custs.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist><small id="ci" class="m"></small>`:''}
  <input id="s_d" type="date" value="${today()}"><button class="p" onclick="doSell()">تسجيل البيع</button></div>
- ${byDay(S.sales,x=>`<div class="r"><span>${esc(P(x.pid)?.name)}<br><small>${fm(x.q)} × ${fm(x.price)} = ${fm(x.q*x.price)}</small></span>${del(`delSale(${x.id})`)}</div>`,g=>`${fm(sum(g,sp))} ج.م · ربح ${fm(sum(g,pf))}`)||empty('مفيش مبيعات لسه')}`},
+ ${byDay(S.sales,x=>`<div class="r"><span>${esc(P(x.pid)?.name)}<br><small>${fm(x.q)} × ${fm(x.price)} = ${fm(x.q*x.price)}</small></span><span style="display:flex;gap:4px"><button class="x" style="color:var(--ok)" onclick="rcpt(${x.id})">🧾</button>${del(`delSale(${x.id})`)}</span></div>`,g=>`${fm(sum(g,sp))} ج.م · ربح ${fm(sum(g,pf))}`)||empty('مفيش مبيعات لسه')}`},
 buy(){return `<div class="card"><b>عملية شراء</b>${pin('b')}
  <div class="row"><input id="b_q" type="number" inputmode="decimal" placeholder="الكمية"><input id="b_pr" type="number" inputmode="decimal" placeholder="سعر الشراء"></div>
  <input id="b_s" placeholder="المورد (اختياري)"><input id="b_d" type="date" value="${today()}"><button class="p" onclick="doBuy()">تسجيل الشراء</button></div>
  ${byDay(S.buys,x=>`<div class="r"><span>${esc(P(x.pid)?.name)}<br><small>${fm(x.q)} × ${fm(x.cost)} = ${fm(x.q*x.cost)} ${esc(x.sup)}</small></span>${del(`delBuy(${x.id})`)}</div>`,g=>`${fm(sum(g,x=>n(x.q)*n(x.cost)))} ج.م`)||empty('مفيش مشتريات لسه')}`},
-low(){const l=S.products.filter(p=>st(p)[1]!='ok').sort((a,b)=>stock(a)-stock(b));return `<b style="display:block;margin:4px 0 10px">⚠️ أصناف محتاجة طلب (${l.length})</b>`+(l.map(p=>`<div class="card r">${thumb(p)}<span style="flex:1">${esc(p.name)}<br><small>${ico(p.cat)} ${esc(p.cat)} · حد الطلب ${fm(p.min)}</small></span><span style="text-align:left"><b class="${st(p)[1]}">${fm(stock(p))}</b><br><small class="${st(p)[1]}">${st(p)[0]}</small></span><button class="p" style="width:auto;margin:0" onclick="buyP(${p.id})">شراء</button></div>`).join('')||empty('كل الأصناف متوفرة 🎉'))},
+low(){const l=S.products.filter(p=>st(p)[1]!='ok').sort((a,b)=>stock(a)-stock(b));return `<b style="display:block;margin:4px 0 10px">⚠️ أصناف محتاجة طلب (${l.length})</b>`+(l.length?`<button class="p" style="margin-bottom:10px" onclick="orderWa()">📲 ابعت قايمة الطلب على واتساب</button>`:'')+(l.map(p=>`<div class="card r">${thumb(p)}<span style="flex:1">${esc(p.name)}<br><small>${ico(p.cat)} ${esc(p.cat)} · حد الطلب ${fm(p.min)}</small></span><span style="text-align:left"><b class="${st(p)[1]}">${fm(stock(p))}</b><br><small class="${st(p)[1]}">${st(p)[0]}</small></span><button class="p" style="width:auto;margin:0" onclick="buyP(${p.id})">شراء</button></div>`).join('')||empty('كل الأصناف متوفرة 🎉'))},
 debt(){if(cur)return cdetail();
  return `<div class="card"><b>عميل جديد</b><div class="row"><input id="c_n" placeholder="الاسم"><input id="c_t" placeholder="التليفون" inputmode="tel"></div><button class="p" onclick="addC()">إضافة</button></div>
- ${S.custs.map(c=>`<div class="card r" onclick="cur=${c.id};render()"><span>${esc(c.name)}<br><small>${esc(c.phone)}</small></span><b class="${owed(c)>0?'er':'ok'}">${fm(owed(c))}</b></div>`).join('')||empty('لسه مفيش عملاء')}`}};
+ ${[...S.custs].sort((a,b)=>owed(b)-owed(a)).map(c=>`<div class="card r" onclick="cur=${c.id};render()"><span>${esc(c.name)}<br><small>${esc(c.phone)}</small></span><span style="display:flex;align-items:center;gap:8px">${owed(c)>0?`<button class="p" style="width:auto;margin:0;padding:6px 10px" onclick="event.stopPropagation();payDebt(${c.id})">سداد</button>`:''}<b class="${owed(c)>0?'er':'ok'}">${fm(owed(c))}</b></span></div>`).join('')||empty('لسه مفيش عملاء')}`}};
 function pform(){tmpImg=null;const p=edit=='new'?{}:P(edit);const f=(id,l,v,t='number')=>`<div><label>${l}</label><input id="f_${id}" type="${t}" inputmode="${t=='number'?'decimal':'text'}" value="${esc(v)}"></div>`;
  return `<div class="card"><b>${edit=='new'?'منتج جديد':'تعديل منتج'}</b>${f('name','الاسم',p.name,'text')}
  <label>الفئة</label><select id="f_cat">${cats().map(c=>`<option ${c==p.cat?'selected':''}>${c}</option>`).join('')}</select>
- <div class="row">${f('buy','سعر الشراء',p.buy)}${f('sell','سعر البيع',p.sell)}</div><div class="row">${f('open','رصيد أول المدة',p.open)}${f('min','حد الطلب',p.min)}</div>
+ <div class="row">${f('buy','سعر الشراء',p.buy)}${f('sell','سعر البيع',p.sell)}</div><div class="row">${f('open','رصيد أول المدة',p.open)}${f('min','حد الطلب',p.min)}</div><div class="row">${f('exp','تاريخ الصلاحية (اختياري)',p.exp,'date')}</div>
  <label>صورة المنتج (بتتضغط تلقائي)</label><input type="file" accept="image/*" onchange="pickImg(this.files[0])"><img id="pv" style="${IMG[p.id]?'':'display:none;'}width:90px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px" src="${IMG[p.id]||''}">
  <div class="row"><button class="p" onclick="saveP()">حفظ</button><button onclick="edit=null;render()">إلغاء</button></div>${edit!='new'&&!S.sales.some(x=>x.pid==p.id)&&!S.buys.some(x=>x.pid==p.id)?`<button class="x" style="width:100%;margin-top:8px" onclick="arm(this,delP,${p.id})">حذف</button>`:''}
  <p class="m">تغيير السعر مش بيأثر على المبيعات القديمة.</p></div>`}
@@ -144,14 +145,14 @@ function more(){const t=today(),mo=S.sales.filter(x=>x.d.slice(0,7)==t.slice(0,7
  return `<div class="g" style="margin-bottom:10px">${[['مبيعات النهارده',tp],['ربح النهارده',tg],['مبيعات الشهر',ms],['ربح الشهر',mg]].map(([l,v])=>`<div class="card k"><small>${l}</small><b>${fm(v)}</b></div>`).join('')}</div>${repCards()}
  <div class="card"><b>مبيعات آخر 7 أيام</b><div class="bars">${days.map(([d,v])=>`<div><small>${v?fm(v):''}</small><i style="height:${v/mx*80}px"></i>${d.slice(8)}</div>`).join('')}</div></div>
  <div class="card"><b>الأكثر مبيعًا</b>${tl.map(([id,q])=>`<div class="r"><span>${esc(P(id)?.name)}</span><b>${fm(q)}</b></div>`).join('')||empty('لسه مفيش مبيعات')}</div>
- ${catCard()}${syncCard()}<div class="card"><b>اسم المحل والنسخة الاحتياطية</b><input id="sn" placeholder="اسم المحل" value="${esc(S.name)}"><button onclick="S.name=$('#sn').value.trim();save();render();toast('تم الحفظ')">حفظ الاسم</button>
- <div class="row"><button onclick="backup()">تحميل نسخة</button><button onclick="$('#rf').click()">استعادة نسخة</button></div><input id="rf" type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></div>`}
-async function backup(){const f=new File([JSON.stringify(S)],'shop-backup-'+today()+'.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.products)throw 0;const im=o._img||{};delete o._img;S=o;S.imgs=S.imgs||Object.entries(im).map(([id,d])=>({id:+id,d}));rebuildImg();save();render();toast('تمت الاستعادة')}catch(e){toast('الملف غير صالح')}};r.readAsText(f)}
+ ${catCard()}${syncCard()}${toolsCard()}<div class="card"><b>اسم المحل والنسخة الاحتياطية</b><input id="sn" placeholder="اسم المحل" value="${esc(S.name)}"><button onclick="S.name=$('#sn').value.trim();save();render();toast('تم الحفظ')">حفظ الاسم</button>
+ <small class="m">${bkInfo()}</small><div class="row"><button onclick="backup()">تحميل نسخة</button><button onclick="$('#rf').click()">استعادة نسخة</button></div><input id="rf" type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></div>`}
+async function backup(){const f=new File([JSON.stringify(S)],'shop-backup-'+today()+'.json',{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});bkDone();return}}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();bkDone()}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.products)throw 0;const im=o._img||{};delete o._img;S=o;S.imgs=S.imgs||Object.entries(im).map(([id,d])=>({id:+id,d}));rebuildImg();try{localStorage.setItem('shopBk',Date.now())}catch(e){}save();render();toast('تمت الاستعادة')}catch(e){toast('الملف غير صالح')}};r.readAsText(f)}
 function flt(v){document.querySelectorAll('.pr').forEach(e=>e.style.display=e.dataset.n.includes(v.trim())?'':'none')}
 function fillP(k){const p=PN($('#'+k+'_p').value);if(p)$('#'+k+'_pr').value=k=='s'?p.sell:p.buy}
 function saveP(){const g=i=>$('#f_'+i).value,name=g('name').trim();if(!name)return toast('اكتب اسم المنتج');if(S.products.some(p=>p.name==name&&p.id!=edit))return toast('الاسم موجود قبل كده');
- const d={name,cat:g('cat'),buy:n(g('buy')),sell:n(g('sell')),open:n(g('open')),min:n(g('min'))};
+ const d={name,cat:g('cat'),buy:n(g('buy')),sell:n(g('sell')),open:n(g('open')),min:n(g('min')),exp:g('exp')};
  let pid=edit;if(edit=='new'){pid=uid();S.products.push({id:pid,...d})}else Object.assign(P(edit),d);if(tmpImg){IMG[pid]=tmpImg;P(pid).hi=1;saveImg(pid)}edit=null;save();render();toast('تم الحفظ')}
 function doSell(){const p=PN($('#s_p').value),q=n($('#s_q').value),pr=n($('#s_pr').value),cn=spay=='debt'?($('#s_c').value||'').trim():'',d=$('#s_d').value||today();if(!p||q<=0)return toast('اختار المنتج واكتب الكمية');
  if(spay=='debt'&&!cn)return toast('اكتب اسم العميل');const s={id:uid(),d,pid:p.id,q,price:pr,cost:n(p.buy),cat:p.cat};S.sales.push(s);
@@ -191,9 +192,30 @@ async function doSync(){const t=$('#sy').value.trim();let y;
   y={cfg:JSON.parse(j),code:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')}}else y=JSON.parse(atob(t));
   await startSync(y.cfg,y.code);localStorage.setItem('shopSync',JSON.stringify(y));render();toast('تم التفعيل')}catch(e){toast('الإعدادات غير صحيحة')}}
 function syncCard(){const y=lsGet('shopSync');return `<div class="card"><b>🔄 مزامنة بين الأجهزة</b> <small class="${fb?'ok':'m'}">${fb?'مفعّلة':'غير مفعّلة'}</small>${y?`<label>رمز الربط (الصقه في الموبايل التاني)</label><input id="lk" readonly value="${btoa(JSON.stringify(y))}"><button onclick="$('#lk').select();document.execCommand('copy');toast('تم النسخ')">نسخ الرمز</button>`:`<label>الصق إعدادات Firebase أو رمز الربط</label><textarea id="sy" rows="4" style="width:100%;box-sizing:border-box;margin-top:6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:10px;font:inherit"></textarea><button class="p" onclick="doSync()">تفعيل</button>`}</div>`}
+
+const bkLast=()=>{try{return +localStorage.getItem('shopBk')||0}catch(e){return 0}};
+const bkInfo=()=>{const l=bkLast();return l?'آخر نسخة احتياطية: '+new Date(l).toLocaleDateString('ar-EG',{day:'numeric',month:'long'}):'لسه معملتش نسخة احتياطية'};
+function bkDone(){try{localStorage.setItem('shopBk',Date.now())}catch(e){}render();toast('تم عمل النسخة الاحتياطية')}
+function bkBar(){const el=$('#bk');if(!el)return;const has=S.products.length||S.sales.length||S.custs.length||S.buys.length;let h='';
+ if(!has)h=`<div class="card" style="border-color:var(--wa)"><b>📂 البيانات فاضية؟</b><br><small>لو عندك نسخة احتياطية قديمة رجّعها من هنا</small><button class="p" onclick="$('#rf2').click()">استعادة نسخة</button><input id="rf2" type="file" accept=".json" style="display:none" onchange="restore(this.files[0])"></div>`;
+ else{const l=bkLast(),d=(Date.now()-l)/864e5,lim=lsGet('shopSync')?7:1;
+  if(d>=lim)h=`<div class="card" style="border-color:var(--wa)"><b class="wa">⚠️ ${l?'آخر نسخة احتياطية من '+Math.floor(d)+' يوم':'لسه معملتش نسخة احتياطية'}</b><br><small>اضغط عشان تحفظ نسخة من بياناتك (ابعتها لنفسك على واتساب أو احفظها في الملفات)</small><button class="p" onclick="backup()">نسخ احتياطي الآن</button></div>`}
+ el.innerHTML=h}
+
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const wapp=t=>window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+function rcpt(id){const x=S.sales.find(v=>v.id==id);wapp('🧾 '+(S.name||'فاتورة')+'\n'+x.d+'\n'+(P(x.pid)?.name||'')+' × '+fm(x.q)+' = '+fm(sp(x))+' ج.م\nشكراً لتعاملكم معنا')}
+function orderWa(){wapp('محتاج أطلب:\n'+S.products.filter(p=>st(p)[1]!='ok').map(p=>'• '+p.name+' (المتاح '+fm(stock(p))+')').join('\n'))}
+function payDebt(id){const c=C(id),a=prompt('مبلغ السداد من '+c.name,owed(c));if(!a||n(a)<=0)return;S.led.push({id:uid(),d:today(),cid:id,type:'سداد',amt:n(a),note:''});save();render();toast('تم تسجيل السداد')}
+function expCard(){const lim=ld(Date.now()+30*864e5),t=today(),l=S.products.filter(p=>p.exp&&p.exp<=lim&&stock(p)>0).sort((a,b)=>a.exp<b.exp?-1:1);if(!l.length)return'';return `<div class="card" style="border-color:var(--er);margin-top:10px"><b>⏳ قربت تنتهي صلاحيتها</b>${l.map(p=>`<div class="r"><span>${esc(p.name)}</span><b class="${p.exp<t?'er':'wa'}">${p.exp<t?'منتهي ':''}${p.exp}</b></div>`).join('')}</div>`}
+function toolsCard(){const th=document.documentElement.dataset.theme||'';return `<div class="card"><b>🛠️ أدوات</b><div class="row"><button onclick="theme()">🌓 ${th=='dark'?'غامق':th=='light'?'فاتح':'تلقائي'}</button><button onclick="setPin()">🔒 ${ls('shopPin')?'تغيير/إلغاء القفل':'رقم سري'}</button></div><button onclick="exportCsv()">📤 تصدير المبيعات (Excel)</button></div>`}
+function theme(){const r=document.documentElement,c=r.dataset.theme||'',x=c==''?'light':c=='light'?'dark':'';if(x)r.dataset.theme=x;else delete r.dataset.theme;try{localStorage.setItem('shopTh',x)}catch(e){}render()}
+function setPin(){const o=ls('shopPin');if(o&&prompt('الرقم السري الحالي')!==o)return toast('الرقم غلط');const p=prompt('اكتب رقم سري جديد (سيبه فاضي لإلغاء القفل)');if(p===null)return;try{p?localStorage.setItem('shopPin',p):localStorage.removeItem('shopPin')}catch(e){}toast(p?'تم تفعيل القفل':'تم إلغاء القفل');render()}
+function lock(){const p=ls('shopPin');if(!p)return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px';d.innerHTML='<h2>🔒 البرنامج مقفول</h2><input type="password" inputmode="numeric" placeholder="الرقم السري" style="max-width:240px;text-align:center">';const i=d.querySelector('input');i.oninput=()=>{if(i.value===p)d.remove()};document.body.appendChild(d);i.focus()}
+async function exportCsv(){const r=[['التاريخ','المنتج','الفئة','الكمية','السعر','الإجمالي','الربح']].concat(S.sales.map(x=>[x.d,P(x.pid)?.name||'',catOf(x),x.q,x.price,sp(x),pf(x)]));const f=new File(['\ufeff'+r.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],'sales-'+today()+'.csv',{type:'text/csv'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name=='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
 try{const l=localStorage.getItem('shop');if(l)S=JSON.parse(l)}catch(e){}
 S.imgs=S.imgs||[];rebuildImg();
-render();
+{const t=ls('shopTh');if(t)document.documentElement.dataset.theme=t}render();lock();
 {const y=lsGet('shopSync');if(y)startSync(y.cfg,y.code).then(()=>render()).catch(()=>{})}
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
